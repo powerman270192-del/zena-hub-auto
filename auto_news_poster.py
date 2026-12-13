@@ -1,4 +1,4 @@
-from datetime import datetime
+﻿from datetime import datetime
 import glob
 import hashlib
 import io
@@ -15,39 +15,39 @@ from PIL import Image, ImageDraw, ImageFont
 import requests
 
 BRAND_NAME = "ZENA HUB"
-BADGE_TEXT = "ትኩስ መረጃ"
+BADGE_TEXT = "á‰µáŠ©áˆµ áˆ˜áˆ¨áŒƒ"
 OUTPUT_IMAGE = "news_card.png"
 SEEN_NEWS_FILE = "seen_news.json"
 READY_POSTS_DIR = "ready_posts"
 
 REGIONAL_RSS_FEEDS = {
-    "ኢትዮጵያ": [
+    "áŠ¢á‰µá‹®áŒµá‹«": [
         "https://addisstandard.com/feed/",
         "https://www.thereporterethiopia.com/feed/",
         "https://borkena.com/feed/",
     ],
-    "ምስራቅ አፍሪካ": [
+    "áˆáˆµáˆ«á‰… áŠ ááˆªáŠ«": [
         "https://www.theeastafrican.co.ke/tea/rss.xml",
         "https://allafrica.com/tools/headlines/rdf/east_africa/headlines.rdf",
         "https://www.nation.africa/kenya/news/rss.xml",
     ],
-    "እስያ": [
+    "áŠ¥áˆµá‹«": [
         "https://feeds.bbci.co.uk/news/world/asia/rss.xml",
         "https://www.aljazeera.com/xml/rss/all.xml",
         "https://feeds.bbci.co.uk/news/business/rss.xml",
     ],
-    "አሜሪካ": [
+    "áŠ áˆœáˆªáŠ«": [
         "https://feeds.bbci.co.uk/news/world/us_and_canada/rss.xml",
         "https://rss.nytimes.com/services/xml/rss/nyt/World.xml",
         "https://feeds.bbci.co.uk/news/technology/rss.xml",
     ],
-    "አውሮፓ": [
+    "áŠ á‹áˆ®á“": [
         "https://feeds.bbci.co.uk/news/world/europe/rss.xml",
         "https://feeds.bbci.co.uk/news/world/rss.xml",
     ],
 }
 
-REGION_ORDER = ["ኢትዮጵያ", "ምስራቅ አፍሪካ", "እስያ", "አሜሪካ", "አውሮፓ"]
+REGION_ORDER = ["áŠ¢á‰µá‹®áŒµá‹«", "áˆáˆµáˆ«á‰… áŠ ááˆªáŠ«", "áŠ¥áˆµá‹«", "áŠ áˆœáˆªáŠ«", "áŠ á‹áˆ®á“"]
 
 HEADERS = {
     "User-Agent": (
@@ -71,7 +71,7 @@ def get_api_key() -> str:
                 return file_key
 
     raise RuntimeError(
-        "GEMINI_API_KEY አልተገኘም። በGitHub Secrets ወይም Environment Variable ውስጥ GEMINI_API_KEY ያስገቡ።"
+        "GEMINI_API_KEY áŠ áˆá‰°áŒˆáŠ˜áˆá¢ á‰ GitHub Secrets á‹ˆá‹­áˆ Environment Variable á‹áˆµáŒ¥ GEMINI_API_KEY á‹«áˆµáŒˆá‰¡á¢"
     )
 
 
@@ -132,7 +132,7 @@ def fetch_next_unseen_news_for_region(region: str, feeds: list, seen_ids: set):
         try:
             parsed = feedparser.parse(feed_url)
         except Exception as e:
-            print(f"ማስታወሻ (RSS - {region}): {feed_url} ማንበብ አልተቻለም -> {e}")
+            print(f"áˆ›áˆµá‰³á‹ˆáˆ» (RSS - {region}): {feed_url} áˆ›áŠ•á‰ á‰¥ áŠ áˆá‰°á‰»áˆˆáˆ -> {e}")
             continue
 
         for entry in getattr(parsed, "entries", []):
@@ -176,19 +176,19 @@ def fetch_next_unseen_news(regional_feeds: dict, seen_ids: set, start_index: int
 
 def rewrite_news_in_amharic(news: dict, api_key: str) -> str:
     client = genai.Client(api_key=api_key)
-    region_label = news.get("region", "ዓለም")
+    region_label = news.get("region", "á‹“áˆˆáˆ")
 
     prompt = f"""
-ከዚህ በታች ያለውን የ[{region_label}] ዜና ለ {BRAND_NAME} የፌስቡክ ገጽ በሚሆን ጠራ ያለ እና ሳቢ አማርኛ እንደገና ጻፈው።
-ህጎች፡
-- የተሳሳተ ወይም ያልተረጋገጠ መረጃ አትጨምር።
-- 1 አጭር እና ጠንካራ ርዕስ (Headline) ስጥ።
-- ከ3 እስከ 5 አጭር እና ግልጽ ዓረፍተ ነገሮች ያሉት መግለጫ ጻፍ።
-- በመጨረሻ #ZenaHub እና 2 ተጨማሪ ተስማሚ ሃሽታጎች (#) ጨምር።
+áŠ¨á‹šáˆ… á‰ á‰³á‰½ á‹«áˆˆá‹áŠ• á‹¨[{region_label}] á‹œáŠ“ áˆˆ {BRAND_NAME} á‹¨áŒáˆµá‰¡áŠ­ áŒˆáŒ½ á‰ áˆšáˆ†áŠ• áŒ áˆ« á‹«áˆˆ áŠ¥áŠ“ áˆ³á‰¢ áŠ áˆ›áˆ­áŠ› áŠ¥áŠ•á‹°áŒˆáŠ“ áŒ»áˆá‹á¢
+áˆ…áŒŽá‰½á¡
+- á‹¨á‰°áˆ³áˆ³á‰° á‹ˆá‹­áˆ á‹«áˆá‰°áˆ¨áŒ‹áŒˆáŒ  áˆ˜áˆ¨áŒƒ áŠ á‰µáŒ¨áˆáˆ­á¢
+- 1 áŠ áŒ­áˆ­ áŠ¥áŠ“ áŒ áŠ•áŠ«áˆ« áˆ­á‹•áˆµ (Headline) áˆµáŒ¥á¢
+- áŠ¨3 áŠ¥áˆµáŠ¨ 5 áŠ áŒ­áˆ­ áŠ¥áŠ“ áŒáˆáŒ½ á‹“áˆ¨áá‰° áŠáŒˆáˆ®á‰½ á‹«áˆ‰á‰µ áˆ˜áŒáˆˆáŒ« áŒ»áá¢
+- á‰ áˆ˜áŒ¨áˆ¨áˆ» #ZenaHub áŠ¥áŠ“ 2 á‰°áŒ¨áˆ›áˆª á‰°áˆµáˆ›áˆš áˆƒáˆ½á‰³áŒŽá‰½ (#) áŒ¨áˆáˆ­á¢
 
-ክልል: {region_label}
-የዜናው ርዕስ: {news['title']}
-ማጠቃለያ: {news['summary']}
+áŠ­áˆáˆ: {region_label}
+á‹¨á‹œáŠ“á‹ áˆ­á‹•áˆµ: {news['title']}
+áˆ›áŒ á‰ƒáˆˆá‹«: {news['summary']}
 """
 
     models_to_try = [
@@ -209,10 +209,10 @@ def rewrite_news_in_amharic(news: dict, api_key: str) -> str:
                     return text
             except Exception as e:
                 last_error = e
-                print(f"ማስታወሻ ({model_name} - ሙከራ {attempt + 1}): {e}")
+                print(f"áˆ›áˆµá‰³á‹ˆáˆ» ({model_name} - áˆ™áŠ¨áˆ« {attempt + 1}): {e}")
                 time.sleep(4)
 
-    raise RuntimeError(f"ሁሉም የGemini ሞዴሎች ጊዜያዊ ችግር አጋጥሟቸዋል: {last_error}")
+    raise RuntimeError(f"áˆáˆ‰áˆ á‹¨Gemini áˆžá‹´áˆŽá‰½ áŒŠá‹œá‹«á‹Š á‰½áŒáˆ­ áŠ áŒ‹áŒ¥áˆŸá‰¸á‹‹áˆ: {last_error}")
 
 
 def find_amharic_font() -> str:
@@ -285,7 +285,7 @@ def fetch_photo(img_url: str, article_url: str = ""):
                 continue
             return img
         except Exception as e:
-            print(f"ማስታወሻ (ፎቶ): {url} ማውረድ አልተቻለም -> {e}")
+            print(f"áˆ›áˆµá‰³á‹ˆáˆ» (áŽá‰¶): {url} áˆ›á‹áˆ¨á‹µ áŠ áˆá‰°á‰»áˆˆáˆ -> {e}")
 
     return None
 
@@ -328,7 +328,7 @@ def create_news_image(headline: str, img_url: str, output_path: str, article_url
     draw.rounded_rectangle([48, 44, 310, 102], radius=16, fill=(15, 23, 42))
     draw.text((68, 52), BRAND_NAME, font=brand_font, fill=(255, 255, 255))
 
-    badge_text = f"{BADGE_TEXT} • {badge_label}" if badge_label else BADGE_TEXT
+    badge_text = f"{BADGE_TEXT} â€¢ {badge_label}" if badge_label else BADGE_TEXT
     badge_bbox = draw.textbbox((0, 0), badge_text, font=badge_font)
     badge_w = (badge_bbox[2] - badge_bbox[0]) + 40
     draw.rounded_rectangle([48, 580, 48 + badge_w, 632], radius=12, fill=(220, 38, 38))
@@ -359,9 +359,9 @@ def save_for_manual_publish(message: str, image_path: str, news: dict) -> tuple[
 
     full_caption = message.strip()
     if news.get("region"):
-        full_caption += f"\n\nክልል: {news['region']}"
+        full_caption += f"\n\náŠ­áˆáˆ: {news['region']}"
     if news.get("link"):
-        full_caption += f"\nምንጭ: {news['link']}"
+        full_caption += f"\náˆáŠ•áŒ­: {news['link']}"
 
     with open(txt_path, "w", encoding="utf-8") as f:
         f.write(full_caption)
@@ -381,13 +381,13 @@ def run_once(region_index: int = 0) -> None:
 
     news = fetch_next_unseen_news(REGIONAL_RSS_FEEDS, seen_ids, start_index=region_index)
     if not news:
-        print("አዲስ ያልታየ ዜና አልተገኘም።")
+        print("áŠ á‹²áˆµ á‹«áˆá‰³á‹¨ á‹œáŠ“ áŠ áˆá‰°áŒˆáŠ˜áˆá¢")
         return
 
-    print(f"የተገኘ ዜና [{news['region']}]: {news['title']}")
+    print(f"á‹¨á‰°áŒˆáŠ˜ á‹œáŠ“ [{news['region']}]: {news['title']}")
     amharic_post = rewrite_news_in_amharic(news, api_key)
 
-    print("\n--- የተዘጋጀ የአማርኛ ፖስት ---")
+    print("\n--- á‹¨á‰°á‹˜áŒ‹áŒ€ á‹¨áŠ áˆ›áˆ­áŠ› á–áˆµá‰µ ---")
     print(amharic_post)
     print("----------------------------\n")
 
@@ -402,15 +402,15 @@ def run_once(region_index: int = 0) -> None:
         article_url=news.get("link", ""),
         badge_label=news.get("region", ""),
     )
-    print(f"ፎቶ ተዘጋጅቷል: {img_path}")
+    print(f"áŽá‰¶ á‰°á‹˜áŒ‹áŒ…á‰·áˆ: {img_path}")
 
     txt_path, img_dest = save_for_manual_publish(amharic_post, img_path, news)
-    print(f"ጽሑፍ ተቀምጧል: {txt_path}")
-    print(f"ፎቶ ተቀምጧል: {img_dest}")
+    print(f"áŒ½áˆ‘á á‰°á‰€áˆáŒ§áˆ: {txt_path}")
+    print(f"áŽá‰¶ á‰°á‰€áˆáŒ§áˆ: {img_dest}")
 
     seen_ids.add(news["id"])
     save_seen_news(seen_path, seen_ids)
-    print("ዜናው በ seen_news.json ውስጥ ተመዝግቧል።")
+    print("á‹œáŠ“á‹ á‰  seen_news.json á‹áˆµáŒ¥ á‰°áˆ˜á‹áŒá‰§áˆá¢")
 
 
 def main() -> None:
