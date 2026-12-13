@@ -1,4 +1,4 @@
-name: ZENA HUB Auto News
+﻿name: ZENA HUB Auto News
 
 on:
   schedule:
@@ -29,12 +29,11 @@ jobs:
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: |
-          cd "auto zena"
           python -c "import auto_news_poster; auto_news_poster.run_once(0)"
 
       - name: Save generated posts and seen news
         run: |
           git config user.name "ZENA HUB Bot"
           git config user.email "bot@zenahub.local"
-          git add "auto zena/ready_posts/" "auto zena/seen_news.json" "auto zena/news_card.png" || true
+          git add ready_posts/ seen_news.json news_card.png || true
           git diff --staged --quiet || (git commit -m "Auto update ZENA HUB posts" && git push)
