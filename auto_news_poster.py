@@ -414,8 +414,9 @@ def run_once(region_index: int = 0) -> None:
 
 
 def main() -> None:
-    run_once(region_index=0)
+    base_dir = os.path.dirname(os.path.abspath(__file__)); seen_ids = load_seen_news(os.path.join(base_dir, SEEN_NEWS_FILE)); run_once(region_index=len(seen_ids) % len(REGION_ORDER))
 
 
 if __name__ == "__main__":
     main()
+
