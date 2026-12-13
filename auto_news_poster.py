@@ -20,11 +20,34 @@ OUTPUT_IMAGE = "news_card.png"
 SEEN_NEWS_FILE = "seen_news.json"
 READY_POSTS_DIR = "ready_posts"
 
-RSS_FEEDS = [
-    "https://feeds.bbci.co.uk/news/world/rss.xml",
-    "https://feeds.bbci.co.uk/news/business/rss.xml",
-    "https://feeds.bbci.co.uk/news/technology/rss.xml",
-]
+REGIONAL_RSS_FEEDS = {
+    "ኢትዮጵያ": [
+        "https://addisstandard.com/feed/",
+        "https://www.thereporterethiopia.com/feed/",
+        "https://borkena.com/feed/",
+    ],
+    "ምስራቅ አፍሪካ": [
+        "https://www.theeastafrican.co.ke/tea/rss.xml",
+        "https://allafrica.com/tools/headlines/rdf/east_africa/headlines.rdf",
+        "https://www.nation.africa/kenya/news/rss.xml",
+    ],
+    "እስያ": [
+        "https://feeds.bbci.co.uk/news/world/asia/rss.xml",
+        "https://www.aljazeera.com/xml/rss/all.xml",
+        "https://feeds.bbci.co.uk/news/business/rss.xml",
+    ],
+    "አሜሪካ": [
+        "https://feeds.bbci.co.uk/news/world/us_and_canada/rss.xml",
+        "https://rss.nytimes.com/services/xml/rss/nyt/World.xml",
+        "https://feeds.bbci.co.uk/news/technology/rss.xml",
+    ],
+    "አውሮፓ": [
+        "https://feeds.bbci.co.uk/news/world/europe/rss.xml",
+        "https://feeds.bbci.co.uk/news/world/rss.xml",
+    ],
+}
+
+REGION_ORDER = ["ኢትዮጵያ", "ምስራቅ አፍሪካ", "እስያ", "አሜሪካ", "አውሮፓ"]
 
 HEADERS = {
     "User-Agent": (
@@ -48,8 +71,7 @@ def get_api_key() -> str:
                 return file_key
 
     raise RuntimeError(
-        "GEMINI_API_KEY አልተገኘም። በEnvironment Variable ውስጥ ያስገቡ ወይም "
-        "gemini_api_key.txt ፋይል በዚሁ ፎልደር ውስጥ ያስቀምጡ።"
+        "GEMINI_API_KEY አልተገኘም። በGitHub Secrets ወይም Environment Variable ውስጥ GEMINI_API_KEY ያስገቡ።"
     )
 
 
@@ -105,12 +127,12 @@ def extract_image_from_entry(entry) -> str:
     return ""
 
 
-def fetch_next_unseen_news(feeds: list, seen_ids: set):
+def fetch_next_unseen_news_for_region(region: str, feeds: list, seen_ids: set):
     for feed_url in feeds:
         try:
             parsed = feedparser.parse(feed_url)
         except Exception as e:
-            print(f"ማስታወሻ (RSS): {feed_url} ማንበብ አልተቻለም -> {e}")
+            print(f"ማስታወሻ (RSS - {region}): {feed_url} ማንበብ አልተቻለም -> {e}")
             continue
 
         for entry in getattr(parsed, "entries", []):
@@ -121,7 +143,7 @@ def fetch_next_unseen_news(feeds: list, seen_ids: set):
             if not title:
                 continue
 
-            raw_id = link or f"{title}|{summary[:120]}"
+            raw_id = link or f"{region}|{title}|{summary[:120]}"
             news_id = hashlib.sha256(raw_id.encode("utf-8")).hexdigest()[:16]
 
             if news_id in seen_ids:
@@ -130,6 +152,7 @@ def fetch_next_unseen_news(feeds: list, seen_ids: set):
             img_url = extract_image_from_entry(entry)
             return {
                 "id": news_id,
+                "region": region,
                 "title": title,
                 "summary": summary[:1200],
                 "link": link,
@@ -140,17 +163,30 @@ def fetch_next_unseen_news(feeds: list, seen_ids: set):
     return None
 
 
+def fetch_next_unseen_news(regional_feeds: dict, seen_ids: set, start_index: int = 0):
+    total_regions = len(REGION_ORDER)
+    for offset in range(total_regions):
+        region = REGION_ORDER[(start_index + offset) % total_regions]
+        feeds = regional_feeds.get(region, [])
+        news = fetch_next_unseen_news_for_region(region, feeds, seen_ids)
+        if news:
+            return news
+    return None
+
+
 def rewrite_news_in_amharic(news: dict, api_key: str) -> str:
     client = genai.Client(api_key=api_key)
+    region_label = news.get("region", "ዓለም")
 
     prompt = f"""
-ከዚህ በታች ያለውን ዜና ለ {BRAND_NAME} የፌስቡክ ገጽ በሚሆን ጠራ ያለ እና ሳቢ አማርኛ እንደገና ጻፈው።
+ከዚህ በታች ያለውን የ[{region_label}] ዜና ለ {BRAND_NAME} የፌስቡክ ገጽ በሚሆን ጠራ ያለ እና ሳቢ አማርኛ እንደገና ጻፈው።
 ህጎች፡
 - የተሳሳተ ወይም ያልተረጋገጠ መረጃ አትጨምር።
 - 1 አጭር እና ጠንካራ ርዕስ (Headline) ስጥ።
 - ከ3 እስከ 5 አጭር እና ግልጽ ዓረፍተ ነገሮች ያሉት መግለጫ ጻፍ።
 - በመጨረሻ #ZenaHub እና 2 ተጨማሪ ተስማሚ ሃሽታጎች (#) ጨምር።
 
+ክልል: {region_label}
 የዜናው ርዕስ: {news['title']}
 ማጠቃለያ: {news['summary']}
 """
@@ -254,7 +290,7 @@ def fetch_photo(img_url: str, article_url: str = ""):
     return None
 
 
-def create_news_image(headline: str, img_url: str, output_path: str, article_url: str = "") -> str:
+def create_news_image(headline: str, img_url: str, output_path: str, article_url: str = "", badge_label: str = BADGE_TEXT) -> str:
     width, height = 1080, 1080
     canvas = Image.new("RGB", (width, height), (15, 23, 42))
 
@@ -292,10 +328,11 @@ def create_news_image(headline: str, img_url: str, output_path: str, article_url
     draw.rounded_rectangle([48, 44, 310, 102], radius=16, fill=(15, 23, 42))
     draw.text((68, 52), BRAND_NAME, font=brand_font, fill=(255, 255, 255))
 
-    badge_bbox = draw.textbbox((0, 0), BADGE_TEXT, font=badge_font)
+    badge_text = f"{BADGE_TEXT} • {badge_label}" if badge_label else BADGE_TEXT
+    badge_bbox = draw.textbbox((0, 0), badge_text, font=badge_font)
     badge_w = (badge_bbox[2] - badge_bbox[0]) + 40
     draw.rounded_rectangle([48, 580, 48 + badge_w, 632], radius=12, fill=(220, 38, 38))
-    draw.text((68, 588), BADGE_TEXT, font=badge_font, fill=(255, 255, 255))
+    draw.text((68, 588), badge_text, font=badge_font, fill=(255, 255, 255))
 
     lines = wrap_text(draw, headline.strip(), title_font, width - 96)[:4]
     y_cursor = 655
@@ -321,8 +358,10 @@ def save_for_manual_publish(message: str, image_path: str, news: dict) -> tuple[
     img_dest = os.path.join(out_dir, f"post_{stamp}.png")
 
     full_caption = message.strip()
+    if news.get("region"):
+        full_caption += f"\n\nክልል: {news['region']}"
     if news.get("link"):
-        full_caption += f"\n\nምንጭ: {news['link']}"
+        full_caption += f"\nምንጭ: {news['link']}"
 
     with open(txt_path, "w", encoding="utf-8") as f:
         f.write(full_caption)
@@ -333,19 +372,19 @@ def save_for_manual_publish(message: str, image_path: str, news: dict) -> tuple[
     return txt_path, img_dest
 
 
-def main() -> None:
+def run_once(region_index: int = 0) -> None:
     base_dir = os.path.dirname(os.path.abspath(__file__))
     seen_path = os.path.join(base_dir, SEEN_NEWS_FILE)
 
     api_key = get_api_key()
     seen_ids = load_seen_news(seen_path)
 
-    news = fetch_next_unseen_news(RSS_FEEDS, seen_ids)
+    news = fetch_next_unseen_news(REGIONAL_RSS_FEEDS, seen_ids, start_index=region_index)
     if not news:
         print("አዲስ ያልታየ ዜና አልተገኘም።")
         return
 
-    print(f"የተገኘ ዜና: {news['title']}")
+    print(f"የተገኘ ዜና [{news['region']}]: {news['title']}")
     amharic_post = rewrite_news_in_amharic(news, api_key)
 
     print("\n--- የተዘጋጀ የአማርኛ ፖስት ---")
@@ -361,6 +400,7 @@ def main() -> None:
         news["img_url"],
         OUTPUT_IMAGE,
         article_url=news.get("link", ""),
+        badge_label=news.get("region", ""),
     )
     print(f"ፎቶ ተዘጋጅቷል: {img_path}")
 
@@ -371,6 +411,10 @@ def main() -> None:
     seen_ids.add(news["id"])
     save_seen_news(seen_path, seen_ids)
     print("ዜናው በ seen_news.json ውስጥ ተመዝግቧል።")
+
+
+def main() -> None:
+    run_once(region_index=0)
 
 
 if __name__ == "__main__":
