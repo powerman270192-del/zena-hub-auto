@@ -1,0 +1,40 @@
+name: ZENA HUB Auto News
+
+on:
+  schedule:
+    - cron: '0 3,9,15,21 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  run-zena-hub:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install dependencies
+        run: |
+          pip install --upgrade pip
+          pip install feedparser google-genai pillow requests beautifulsoup4
+
+      - name: Run news script once
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          cd "auto zena"
+          python -c "import auto_news_poster; auto_news_poster.run_once(0)"
+
+      - name: Save generated posts and seen news
+        run: |
+          git config user.name "ZENA HUB Bot"
+          git config user.email "bot@zenahub.local"
+          git add "auto zena/ready_posts/" "auto zena/seen_news.json" "auto zena/news_card.png" || true
+          git diff --staged --quiet || (git commit -m "Auto update ZENA HUB posts" && git push)
