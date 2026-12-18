@@ -1,0 +1,10 @@
+እባክዎ መተርጎም የሚፈልጉትን ጽሁፍ ወይም መረጃ ሙሉውን በግልጽ ያካፍሉን፤ ምክንያቱም በጥያቄዎ ውስጥ የተጠቀሰው ጽሁፍ በዩኒኮድ (Unicode) ስንጥቅ (corrupted text) የተጻፈ በመሆኑ በትክክል ሊነበብ አልቻለም። 
+
+ጽሁፉን አስተካክለው ከላኩልኝ ወዲያውኑ በሚከተሉት መስፈርቶች መሰረት አዘጋጅቼ እሰጥዎታለሁ፡
+
+* ማራኪ እና ጥንቃቄ የሚጠይቅ ርዕስ (Headline)
+* ከ3 እስከ 5 አጭር እና ግልጽ የሆኑ ዋና ዋና ነጥቦች (Bullet points)
+* በማጠቃለያው ላይ #ZenaHub እና 2 ተዛማጅ ሃሽታጎች (#)
+
+áŠ­áˆáˆ: áˆáˆµáˆ«á‰… áŠ ááˆªáŠ«
+áˆáŠ•áŒ­: https://www.theeastafrican.co.ke/tea/news/east-africa/tundu-lissu-faces-another-christmas-behind-bars-spelling-error-11254444
